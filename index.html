@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-100">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BHUMI-NET | National Land Governance & Research Innovation Platform</title>
+  <link rel="canonical" href="https://bhumi-land.com/" />
+  <meta property="og:url" content="https://bhumi-land.com/" />
+  <meta property="og:title" content="BHUMI-NET (bhumi-land.com) | National Land Governance Platform" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gov: {
+              blue: '#0B3B60',
+              dark: '#07243B',
+              saffron: '#FF671F',
+              green: '#046A38',
+              gold: '#D4AF37'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS for GIS Mapping -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js for Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn { animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-slideUp { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    #leaflet-map-container { height: 580px; width: 100%; z-index: 10; }
+  </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 antialiased font-sans">
+
+  <!-- TOP TRICOLOR ACCENT LINE -->
+  <div class="h-1.5 w-full flex">
+    <div class="h-full flex-1 bg-[#FF671F]"></div>
+    <div class="h-full flex-1 bg-white"></div>
+    <div class="h-full flex-1 bg-[#046A38]"></div>
+  </div>
+
+  <!-- GOVERNMENT TOPBAR / HEADER -->
+  <header class="bg-gov-dark text-white border-b border-slate-700 shadow-md sticky top-0 z-50">
+    <!-- Super Header -->
+    <div class="bg-[#051C2F] px-4 sm:px-8 py-1.5 flex flex-wrap items-center justify-between text-xs text-slate-300 border-b border-slate-800">
+      <div class="flex items-center space-x-3">
+        <span class="font-medium tracking-wide">GOVERNMENT OF INDIA</span>
+        <span class="text-slate-600">|</span>
+        <span class="text-slate-400">Ministry of Rural Development • Department of Land Resources (DoLR)</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span class="inline-flex items-center text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>
+          National Cadastral Grid Live (94.2% Digitized)
+        </span>
+        <span class="text-slate-600">|</span>
+        <button onclick="openShareModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-2.5 py-0.5 rounded text-[11px] shadow transition-transform active:scale-95 flex items-center">
+          📱 Share Link / QR Code
+        </button>
+        <span class="text-slate-600">|</span>
+        <button onclick="startGuidedTour()" class="bg-gov-saffron hover:bg-amber-600 text-white font-bold px-2.5 py-0.5 rounded text-[11px] shadow transition-transform active:scale-95 flex items-center">
+          <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          Guided 5-Min SIH Demo Tour
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Branding & Role Switcher Header -->
+    <div class="px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
+        <!-- Ashoka Emblem / National Badge Style -->
+        <div class="w-11 h-11 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold text-white shadow text-lg border border-amber-400/40">
+          🏛️
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center">
+              BHUMI<span class="text-gov-saffron">-NET</span>
+            </h1>
+            <span class="px-2 py-0.5 text-[10px] font-bold bg-blue-900/80 text-blue-200 border border-blue-600 rounded">v2.6 SIH PROTOTYPE</span>
+          </div>
+          <p class="text-[11px] text-slate-300 font-normal tracking-wide hidden sm:block">
+            National Digital Platform for Research, Policy Innovation & Evidence-Based Land Governance
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Role Switcher Bar -->
+      <div class="flex items-center space-x-2 bg-slate-900/90 p-1 rounded-xl border border-slate-700">
+        <span class="text-[11px] font-semibold text-slate-400 px-2 uppercase tracking-wider hidden md:inline">Demo Role:</span>
+        <button onclick="switchRole('officer')" data-role="officer" class="role-switch-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-700 text-white transition-all">
+          👮 Govt Officer
+        </button>
+        <button onclick="switchRole('researcher')" data-role="researcher" class="role-switch-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition-all">
+          🔬 Researcher
+        </button>
+        <button onclick="switchRole('citizen')" data-role="citizen" class="role-switch-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition-all">
+          👥 Public User
+        </button>
+      </div>
+
+      <!-- Active User Card -->
+      <div class="hidden lg:flex items-center space-x-3 border-l border-slate-700 pl-4">
+        <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-sm font-bold text-amber-400 border border-slate-600">
+          VR
+        </div>
+        <div class="text-left leading-tight">
+          <p id="current-user-name" class="text-xs font-bold text-white">Officer V. Ramanathan</p>
+          <p id="current-user-role" class="text-[10px] text-emerald-400 font-medium">Revenue Divisional Officer</p>
+          <p id="current-user-dept" class="text-[9px] text-slate-400 truncate max-w-[160px]">Revenue & Land Admin</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIMARY NAVIGATION BAR -->
+    <nav class="bg-gov-blue px-4 sm:px-8 flex items-center space-x-1 overflow-x-auto text-xs font-medium border-t border-blue-900">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap border-b-2 border-amber-500 text-amber-400 font-semibold transition-colors">
+        🏠 Home
+      </button>
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        📊 Govt Dashboard
+      </button>
+      <button onclick="switchTab('land-records')" data-tab="land-records" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        📜 Land Records
+      </button>
+      <button onclick="switchTab('gis')" data-tab="gis" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        🗺️ GIS Intelligence
+      </button>
+      <button onclick="switchTab('research')" data-tab="research" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        📚 Research Hub
+      </button>
+      <button onclick="switchTab('ai-assistant')" data-tab="ai-assistant" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors flex items-center">
+        <span class="w-2 h-2 rounded-full bg-amber-400 mr-1.5 animate-ping"></span>
+        🤖 BHUMI AI (RAG)
+      </button>
+      <button onclick="switchTab('policy-lab')" data-tab="policy-lab" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        🧪 Policy Lab
+      </button>
+      <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        📈 Dispute Analytics
+      </button>
+      <button onclick="switchTab('satellite')" data-tab="satellite" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        🛰️ Satellite Remote Sensing
+      </button>
+      <button onclick="switchTab('security')" data-tab="security" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        🔒 Security & Audit Chain
+      </button>
+      <button onclick="switchTab('citizen')" data-tab="citizen" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        👥 Citizen Portal
+      </button>
+      <button onclick="switchTab('api-docs')" data-tab="api-docs" class="nav-tab-btn px-3 py-2.5 whitespace-nowrap text-slate-200 hover:text-white transition-colors">
+        ⚡ REST APIs
+      </button>
+    </nav>
+  </header>
+
+  <!-- NOTIFICATION TOAST CONTAINER -->
+  <div id="notification-toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- MAIN VIEWPORT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: HOME / LANDING PORTAL -->
+    <!-- ========================================== -->
+    <div id="view-home" class="tab-view-container space-y-8 animate-fadeIn">
+      
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-gov-dark via-gov-blue to-slate-900 text-white p-8 sm:p-12 shadow-xl border border-slate-700">
+        <div class="relative z-10 max-w-3xl space-y-4">
+          <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-full bg-gov-saffron/90 text-white">
+            Transforming Land Governance Through Spatial AI & Evidence
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+            BHUMI<span class="text-gov-saffron">-NET</span>
+          </h1>
+          <p class="text-slate-200 text-base sm:text-lg font-light leading-relaxed">
+            National Digital Platform for Research, Policy Innovation & Evidence-Based Land Governance. Connecting textual land records, high-resolution satellite GIS, and AI policy intelligence into a unified decision-support engine.
+          </p>
+
+          <!-- Core Story Workflow Strip -->
+          <div class="pt-3 pb-2">
+            <p class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2">The Complete Land Governance Cycle:</p>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-200 border border-slate-700">1. Land Data</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-2.5 py-1 rounded bg-blue-900 text-blue-200 border border-blue-700">2. AI + GIS Analysis</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-2.5 py-1 rounded bg-indigo-900 text-indigo-200 border border-indigo-700">3. Research Hub</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-2.5 py-1 rounded bg-amber-900 text-amber-200 border border-amber-700">4. Policy Insights</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-2.5 py-1 rounded bg-emerald-900 text-emerald-200 border border-emerald-700">5. Governance Action</span>
+            </div>
+          </div>
+
+          <!-- CTAs -->
+          <div class="pt-4 flex flex-wrap items-center gap-3">
+            <button onclick="switchTab('dashboard')" class="px-6 py-3 bg-gov-saffron hover:bg-amber-600 text-white font-bold rounded-xl shadow-lg transition-all active:scale-95 text-sm flex items-center">
+              Explore Govt Dashboard →
+            </button>
+            <button onclick="switchTab('ai-assistant')" class="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl border border-white/20 backdrop-blur transition-all text-sm flex items-center">
+              🤖 Query BHUMI AI (RAG)
+            </button>
+            <button onclick="startGuidedTour()" class="px-5 py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-semibold rounded-xl text-sm transition-all shadow">
+              ▶️ Start 5-Min SIH Tour
+            </button>
+          </div>
+        </div>
+
+        <!-- Decorative Watermark Emblem -->
+        <div class="absolute -right-10 -bottom-10 opacity-10 text-[260px] select-none pointer-events-none">
+          🇮🇳
+        </div>
+      </div>
+
+      <!-- Live National Stats Ticker -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Land Area</p>
+          <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">3.28 Cr Ha</p>
+          <p class="text-[11px] text-emerald-600 font-medium mt-1">✓ Across 28 States & 8 UTs</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Digitized Records</p>
+          <p class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">94.2%</p>
+          <p class="text-[11px] text-slate-500 mt-1">14.8 Cr parcels mapped</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Land Disputes</p>
+          <p class="text-2xl sm:text-3xl font-black text-red-600 mt-1">18,245</p>
+          <p class="text-[11px] text-red-500 font-medium mt-1">↓ 12.4% reduction YTD</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Vulnerable Land</p>
+          <p class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">12.4%</p>
+          <p class="text-[11px] text-slate-500 mt-1">Flood / Salinity / Erosion risk</p>
+        </div>
+      </div>
+
+      <!-- Core Modules 7-Pillar Grid -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold text-slate-900">7 Major System Modules</h2>
+          <span class="text-xs text-slate-500">Integrated Decision Support Infrastructure</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          
+          <!-- Module 1 -->
+          <div onclick="switchTab('land-records')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-blue-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              📜
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-blue-700 transition-colors">1. Land Records Registry</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              Unified digital registry integrating Survey Numbers, Khata, mutation history, valuation, and ownership title deeds with instant REST API lookups.
+            </p>
+            <span class="text-xs font-bold text-blue-700">Open Registry →</span>
+          </div>
+
+          <!-- Module 2 -->
+          <div onclick="switchTab('gis')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-emerald-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              🗺️
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-emerald-700 transition-colors">2. GIS Spatial Intelligence</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              Interactive multi-layer GIS with Cadastral boundaries, land use classifications, climate risk heatmaps, soil taxonomy, and transport overlays.
+            </p>
+            <span class="text-xs font-bold text-emerald-700">Launch Map →</span>
+          </div>
+
+          <!-- Module 3 -->
+          <div onclick="switchTab('research')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-indigo-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              📚
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-indigo-700 transition-colors">3. Research Knowledge Hub</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              Repository of 20+ policy briefs, NITI Aayog studies, DILRMP evaluations, and drone survey research papers with multi-facet filters.
+            </p>
+            <span class="text-xs font-bold text-indigo-700">Browse Papers →</span>
+          </div>
+
+          <!-- Module 4 -->
+          <div onclick="switchTab('ai-assistant')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              🤖
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-amber-700 transition-colors">4. BHUMI AI (RAG Assistant)</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              Retrieval-Augmented Generation engine querying government documents, cadastres, and legal precedents to synthesize evidence-backed policy answers.
+            </p>
+            <span class="text-xs font-bold text-amber-700">Chat with AI →</span>
+          </div>
+
+          <!-- Module 5 -->
+          <div onclick="switchTab('policy-lab')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-purple-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              🧪
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-purple-700 transition-colors">5. Policy Innovation Lab</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              Interactive scenario modeling sandbox predicting dispute drop rates, administrative time savings, and budget costs for targeted interventions.
+            </p>
+            <span class="text-xs font-bold text-purple-700">Simulate Policy →</span>
+          </div>
+
+          <!-- Module 6 -->
+          <div onclick="switchTab('satellite')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-cyan-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              🛰️
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-cyan-700 transition-colors">6. Satellite Remote Sensing</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              2022 vs 2026 automated temporal change detection alerting officers to illegal agricultural-to-built-up land conversions and encroached buffer zones.
+            </p>
+            <span class="text-xs font-bold text-cyan-700">View Satellite Delta →</span>
+          </div>
+
+          <!-- Module 7 -->
+          <div onclick="switchTab('security')" class="bg-white p-6 rounded-2xl border border-slate-200 hover:border-emerald-500 shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+              🔒
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-emerald-700 transition-colors">7. Cryptographic Audit Trail</h3>
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              SHA-256 tamper-evident transaction hash chain recording every mutation, survey update, and policy approval with cryptographic non-repudiation.
+            </p>
+            <span class="text-xs font-bold text-emerald-700">Inspect Hash Chain →</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: GOVERNMENT DASHBOARD -->
+    <!-- ========================================== -->
+    <div id="view-dashboard" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Top Stat Cards (Section 5) -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Land Extent</p>
+          <p class="text-3xl font-black text-slate-900 mt-1">3.28 Cr Ha</p>
+          <p class="text-xs text-slate-500 mt-1">Total Geo-Registered Area</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Digitized Records</p>
+          <p class="text-3xl font-black text-emerald-600 mt-1">94.2%</p>
+          <p class="text-xs text-emerald-700 font-medium mt-1">✓ DILRMP Target: 98% by 2027</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending Disputes</p>
+          <p class="text-3xl font-black text-red-600 mt-1">18,245</p>
+          <p class="text-xs text-red-500 font-medium mt-1">Across 734 Revenue Divisions</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Vulnerable Land</p>
+          <p class="text-3xl font-black text-amber-600 mt-1">12.4%</p>
+          <p class="text-xs text-amber-700 font-medium mt-1">High Climate & Salinity Risk</p>
+        </div>
+      </div>
+
+      <!-- State-wise Land Records Data Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">State-wise Land Cadastre & Dispute Registry</h3>
+            <p class="text-xs text-slate-500">Live synchronization with State Revenue Portals (Webland, Dharani, Bhoomi, CARD)</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-100 text-emerald-800">
+              8 States Synced
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="px-4 py-3">State</th>
+                <th class="px-4 py-3">Land Area</th>
+                <th class="px-4 py-3">Digitized %</th>
+                <th class="px-4 py-3">Active Disputes</th>
+                <th class="px-4 py-3">Parcels Mapped</th>
+                <th class="px-4 py-3">Vulnerability %</th>
+                <th class="px-4 py-3">Primary Bottleneck</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="state-data-table-body" class="divide-y divide-slate-100">
+              <!-- Rendered dynamically by data.js / app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live AI Alerts & Revenue Directives Ticker -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        
+        <!-- Anomaly Alert Card -->
+        <div class="bg-gradient-to-br from-red-50 to-white p-5 rounded-2xl border border-red-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 text-xs font-bold bg-red-100 text-red-800 rounded-full flex items-center">
+              <span class="w-2 h-2 rounded-full bg-red-600 animate-ping mr-1.5"></span>
+              AI Cadastral Anomaly Detected
+            </span>
+            <span class="text-xs text-slate-400">10 mins ago</span>
+          </div>
+          <h4 class="text-sm font-bold text-slate-900">Krishna District (Gannavaram) - Survey 45/2B</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Satellite Sentinel-2 temporal delta flagged <strong>12.6 Hectares</strong> of agricultural land converted to commercial built-up structures without Section 3 NALA conversion clearance.
+          </p>
+          <div class="pt-2 flex items-center space-x-2">
+            <button onclick="switchTab('gis'); inspectParcelDetails(BHUMI_DATA.gisParcels[1]);" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-lg transition-colors">
+              Inspect on GIS Map →
+            </button>
+            <button onclick="switchTab('satellite')" class="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 font-medium text-xs rounded-lg hover:bg-slate-50">
+              View Satellite Delta
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Policy Recommendation Card (Section 20) -->
+        <div class="bg-gradient-to-br from-blue-50 to-white p-5 rounded-2xl border border-blue-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 text-xs font-bold bg-blue-100 text-blue-800 rounded-full">
+              ⚡ AI Policy Recommendation
+            </span>
+            <span class="text-xs font-bold text-red-600">Priority: HIGH</span>
+          </div>
+          <h4 class="text-sm font-bold text-slate-900">District: Krishna (Andhra Pradesh)</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            High boundary-related dispute concentration (35% of total district cases). Recommended actions:
+          </p>
+          <ul class="text-xs text-slate-700 space-y-1">
+            <li>1. Deploy drone cadastral verification across 18 high-conflict mandals</li>
+            <li>2. Update legacy survey maps with RTK-DGPS coordinates</li>
+            <li>3. Conduct pre-litigation digital conciliation clinics</li>
+          </ul>
+          <div class="pt-2 flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-700">Expected Impact: ★★★★☆ (24% drop)</span>
+            <button onclick="switchTab('policy-lab')" class="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-lg transition-colors">
+              Simulate in Policy Lab →
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 3: LAND RECORDS MODULE (Section 6) -->
+    <!-- ========================================== -->
+    <div id="view-land-records" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Search Box Header -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Digital Land Records & RoR Registry</h2>
+          <p class="text-xs text-slate-500">Query verified textual land records, ownership title deeds, mutation logs, and valuation indices.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[280px]">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              🔍
+            </span>
+            <input type="text" id="search-survey-input" value="123/4A" placeholder="Enter Survey Number (e.g. 123/4A, 45/2B, 89/1C, 210/3)" class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <button onclick="searchLandRecord()" class="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm rounded-xl transition-all shadow">
+            Search Record
+          </button>
+        </div>
+
+        <!-- Sample Quick Chips -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400 font-medium">Quick Examples:</span>
+          <button onclick="searchLandRecord('123/4A')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-mono">123/4A (Kondapalli, AP)</button>
+          <button onclick="searchLandRecord('45/2B')" class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg font-mono font-bold">45/2B (Disputed / Agri-Builtup)</button>
+          <button onclick="searchLandRecord('89/1C')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-mono">89/1C (Rangareddy, TS)</button>
+          <button onclick="searchLandRecord('210/3')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-mono">210/3 (Bengaluru Rural, KA)</button>
+          <button onclick="searchLandRecord('155/3B')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-mono">155/3B (Coastal Wetland, AP)</button>
+        </div>
+      </div>
+
+      <!-- Result Card Grid -->
+      <div id="land-record-result-card" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left 2 Cols: Official Digital Record Certificate -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Record of Rights (RoR 1-B / Pahani)</span>
+              <h3 class="text-2xl font-black text-slate-900 mt-0.5 flex items-center">
+                Survey No: <span id="rec-survey-no" class="ml-2 font-mono text-blue-700">123/4A</span>
+              </h3>
+            </div>
+            <span id="rec-status-badge" class="px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+              Digitized & Verified
+            </span>
+          </div>
+
+          <!-- Key Details Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <span class="text-slate-400 font-medium block">Village / Sub-District</span>
+              <span id="rec-village" class="font-bold text-slate-900 text-sm mt-0.5 block">Kondapalli, Ibrahimpatnam</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <span class="text-slate-400 font-medium block">District & State</span>
+              <span id="rec-district-state" class="font-bold text-slate-900 text-sm mt-0.5 block">Krishna, Andhra Pradesh</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <span class="text-slate-400 font-medium block">Total Land Extent</span>
+              <span id="rec-area" class="font-bold text-emerald-700 text-sm mt-0.5 block">2.45 Acres</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <span class="text-slate-400 font-medium block">Land Classification</span>
+              <span id="rec-land-type" class="font-bold text-slate-900 mt-0.5 block">Agricultural (Wet)</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <span class="text-slate-400 font-medium block">Soil Taxonomy</span>
+              <span id="rec-soil" class="font-bold text-slate-900 mt-0.5 block">Black Cotton Soil</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl">
+              <span class="text-slate-400 font-medium block">Irrigation Source</span>
+              <span id="rec-irrigation" class="font-bold text-slate-900 mt-0.5 block">Krishna Canal System</span>
+            </div>
+          </div>
+
+          <!-- Masked Ownership & Legal Title Deed (Privacy-Preserved Section) -->
+          <div class="p-4 bg-blue-50/60 rounded-xl border border-blue-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-blue-900">Legal Ownership Record (Masked for Privacy)</span>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">✓ Aadhaar e-KYC Verified</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <span class="text-slate-500">Pattadar / Khata No:</span>
+                <span id="rec-khata-no" class="font-mono font-bold text-slate-900 ml-1">KH-4021</span>
+              </div>
+              <div>
+                <span class="text-slate-500">Registered Owner:</span>
+                <span id="rec-owner" class="font-mono font-bold text-slate-900 ml-1">V. R███████ R██</span>
+              </div>
+              <div>
+                <span class="text-slate-500">Guideline Market Value:</span>
+                <span id="rec-valuation" class="font-bold text-slate-900 ml-1">₹ 94,32,500</span>
+              </div>
+              <div>
+                <span class="text-slate-500">Standard Rate:</span>
+                <span id="rec-rate" class="font-bold text-slate-900 ml-1">₹ 38,50,000 / acre</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mutation Timeline -->
+          <div class="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
+            <div>
+              <span>Latest Mutation ID:</span>
+              <span id="rec-mutation" class="font-mono font-bold text-slate-800 ml-1">MUT-AP-2026-88912</span>
+            </div>
+            <div>
+              <span>Last Verified Date:</span>
+              <span id="rec-updated" class="font-medium text-slate-800 ml-1">2026-08-12</span>
+            </div>
+            <div>
+              <span>Distance to Road:</span>
+              <span id="rec-road-dist" class="font-medium text-slate-800 ml-1">350m</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Col: API & Cadastral Snapshot -->
+        <div class="space-y-4">
+          
+          <!-- Mock REST API Inspector Box (Section 16) -->
+          <div class="bg-slate-900 text-slate-200 p-4 rounded-2xl shadow-sm border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-xs font-bold text-amber-400">⚡ Mock REST API Inspector</span>
+              <span class="text-[10px] text-slate-400">JSON Response</span>
+            </div>
+            <p id="mock-api-endpoint" class="font-mono text-[11px] text-emerald-400 bg-slate-950 p-2 rounded border border-slate-800 overflow-x-auto">
+              GET /api/v1/land-records/123%2F4A
+            </p>
+            <pre id="mock-api-response-json" class="font-mono text-[10px] text-slate-300 bg-slate-950 p-3 rounded border border-slate-800 h-48 overflow-y-auto leading-relaxed">
+{
+  "status": "success",
+  "survey_number": "123/4A",
+  "area_acres": 2.45,
+  "land_type": "Agricultural",
+  "district": "Krishna",
+  "state": "Andhra Pradesh",
+  "record_status": "Digitized & Verified"
+}
+            </pre>
+            <button onclick="showNotification('Mock API endpoint URL copied to clipboard!', 'info')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-colors">
+              Copy cURL Request
+            </button>
+          </div>
+
+          <!-- Quick Action Card -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Spatial Actions</h4>
+            <button onclick="switchTab('gis')" class="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl transition-all shadow">
+              View Cadastral Polygon on GIS Map
+            </button>
+            <button onclick="switchTab('ai-assistant'); executeRagQuery('Analyze boundary dispute risk for survey ' + AppState.selectedSurveyNo);" class="w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 transition-all">
+              Run AI Risk Assessment
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 4: GIS INTELLIGENCE MODULE (Section 7) -->
+    <!-- ========================================== -->
+    <div id="view-gis" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Top GIS Control Bar -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">GIS Intelligence & Cadastral Spatial Analytics</h2>
+          <p class="text-xs text-slate-500">Interactive multi-layer spatial analysis of cadastral parcels, infrastructure, climate risk, and satellite change anomalies.</p>
+        </div>
+        
+        <div class="flex items-center space-x-2">
+          <select id="gis-district-select" onchange="showNotification('Loaded GIS layer set for ' + this.value, 'info')" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none">
+            <option value="Krishna">District: Krishna (Andhra Pradesh)</option>
+            <option value="Rangareddy">District: Rangareddy (Telangana)</option>
+            <option value="Bengaluru Rural">District: Bengaluru Rural (Karnataka)</option>
+            <option value="Kanchipuram">District: Kanchipuram (Tamil Nadu)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- GIS Map & Layers Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Left Panel: Layers Toggles (Section 7) -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Spatial Layers</h3>
+            <span class="text-[10px] text-slate-400">Toggle Overlays</span>
+          </div>
+
+          <div class="space-y-2.5 text-xs font-medium text-slate-700">
+            <label class="flex items-center space-x-2.5 cursor-pointer hover:text-blue-700">
+              <input type="checkbox" checked onchange="toggleGisLayer('parcels')" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <span>☑ Land Parcels (Cadastre)</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer hover:text-blue-700">
+              <input type="checkbox" checked onchange="toggleGisLayer('landUse')" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <span>☑ Land Use Classification</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer hover:text-blue-700">
+              <input type="checkbox" checked onchange="toggleGisLayer('roads')" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <span>☑ Transport & Highways</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer hover:text-blue-700">
+              <input type="checkbox" checked onchange="toggleGisLayer('rivers')" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <span>☑ Rivers & Water Drainage</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer hover:text-blue-700">
+              <input type="checkbox" checked onchange="toggleGisLayer('climateRisk')" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <span>☑ Climate Risk & Flood Zones</span>
+            </label>
+            <label class="flex items-center space-x-2.5 cursor-pointer hover:text-blue-700">
+              <input type="checkbox" checked onchange="toggleGisLayer('satelliteChanges')" class="rounded text-red-600 focus:ring-red-500 h-4 w-4" />
+              <span class="text-red-700 font-bold">☑ AI Satellite Change Detection</span>
+            </label>
+          </div>
+
+          <!-- Legend -->
+          <div class="border-t border-slate-100 pt-3 space-y-2 text-[11px]">
+            <p class="font-bold text-slate-500 uppercase tracking-wider">Map Legend</p>
+            <div class="flex items-center space-x-2">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span>
+              <span class="text-slate-600">Verified Parcel (Green)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="w-3.5 h-3.5 rounded bg-red-500 inline-block"></span>
+              <span class="text-slate-600">Disputed / High Risk (Red)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="w-3.5 h-3.5 rounded bg-sky-400 inline-block"></span>
+              <span class="text-slate-600">Flood Inundation Zone (Blue)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Map Display -->
+        <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative">
+          <div id="leaflet-map-container" class="rounded-2xl"></div>
+
+          <!-- Parcel Inspection Floating Drawer (Section 7) -->
+          <div id="parcel-inspection-drawer" class="hidden absolute top-4 right-4 z-20 w-80 bg-white/95 backdrop-blur-md p-5 rounded-2xl shadow-2xl border border-slate-300 space-y-3 animate-slideUp">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Parcel Inspector</span>
+              <button onclick="closeParcelDrawer()" class="text-slate-400 hover:text-slate-700 font-bold text-base leading-none">✕</button>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <h4 class="text-base font-black text-slate-900">
+                  Survey: <span id="drawer-survey-no" class="font-mono text-blue-700">123/4A</span>
+                </h4>
+                <span id="drawer-status" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">Verified</span>
+              </div>
+              <p id="drawer-location" class="text-xs text-slate-500 mt-0.5">Kondapalli, Krishna</p>
+            </div>
+
+            <div class="space-y-1.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Extent:</span>
+                <span id="drawer-area" class="font-bold text-slate-900">2.45 Acres</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Land Use:</span>
+                <span id="drawer-landuse" class="font-medium text-slate-900">Agriculture</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Soil Type:</span>
+                <span id="drawer-soil" class="font-medium text-slate-900">Black Cotton</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Water Risk:</span>
+                <span id="drawer-water-risk" class="font-medium text-slate-900">Medium</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Climate Risk:</span>
+                <span id="drawer-climate-risk" class="font-bold text-red-600">High</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Nearby Road:</span>
+                <span id="drawer-road" class="font-medium text-slate-900">350m</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">AI Risk Score:</span>
+                <span id="drawer-risk-score" class="font-bold text-red-600">68 / 100</span>
+              </div>
+            </div>
+
+            <!-- Satellite Note Alert -->
+            <div id="drawer-sat-alert" class="hidden p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
+              <span class="font-bold block">🚨 Satellite Anomaly:</span>
+              <span id="drawer-sat-note">12.6 ha converted to built-up</span>
+            </div>
+
+            <div class="pt-1 flex items-center space-x-2">
+              <button onclick="switchTab('land-records'); searchLandRecord(document.getElementById('drawer-survey-no').textContent);" class="flex-1 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-lg transition-colors">
+                Full Records →
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 5: RESEARCH HUB (Section 8) -->
+    <!-- ========================================== -->
+    <div id="view-research" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Research Header & Filters -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Land Governance Research Hub & Evidence Repository</h2>
+          <p class="text-xs text-slate-500">Explore peer-reviewed research papers, NITI Aayog policy evaluations, and DILRMP case studies.</p>
+        </div>
+
+        <!-- Filters Bar (Section 8) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="text" id="research-search-input" onkeyup="renderResearchHub()" placeholder="Search: 'land disputes caused by unclear ownership'..." class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:outline-none" />
+          
+          <select id="research-topic-filter" onchange="renderResearchHub()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:outline-none">
+            <option value="all">All Topics (Disputes, GIS, Digitization, Climate)</option>
+            <option value="dispute">Dispute Resolution & Litigation</option>
+            <option value="digitization">Digitization & Credit Access</option>
+            <option value="gis">GIS & Remote Sensing</option>
+            <option value="climate">Climate Vulnerability & Soil</option>
+            <option value="security">Security & Cryptographic Audit</option>
+          </select>
+
+          <select id="research-type-filter" onchange="renderResearchHub()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:outline-none">
+            <option value="all">All Document Types</option>
+            <option value="Government Report">Government Reports</option>
+            <option value="Academic Paper">Academic Papers</option>
+            <option value="Policy Brief">Policy Briefs</option>
+            <option value="Technical Report">Technical Whitepapers</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Research Cards Grid -->
+      <div id="research-papers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+
+      <!-- Research Document Modal -->
+      <div id="research-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <span id="modal-doc-id" class="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">DOC-2025-01</span>
+            <button onclick="closeResearchModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+          </div>
+
+          <div>
+            <h3 id="modal-doc-title" class="text-lg font-black text-slate-900 leading-snug">Paper Title</h3>
+            <p id="modal-doc-meta" class="text-xs text-slate-500 mt-1">Author & Publication</p>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Abstract</h4>
+            <p id="modal-doc-abstract" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl">Abstract content</p>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Key Empirical Findings</h4>
+            <ul id="modal-doc-findings" class="space-y-1"></ul>
+          </div>
+
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1">
+            <h4 class="text-xs font-bold text-emerald-900">Policy Takeaway & Governance Action</h4>
+            <p id="modal-doc-policy" class="text-xs text-emerald-800 leading-relaxed">Policy recommendations</p>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+            <button onclick="showNotification('Simulated PDF Download Started', 'success')" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl transition-colors">
+              📥 Download Document PDF
+            </button>
+            <button onclick="closeResearchModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 6: BHUMI AI RESEARCH ASSISTANT (RAG) (Sections 9 & 10) -->
+    <!-- ========================================== -->
+    <div id="view-ai-assistant" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- AI Assistant Header -->
+      <div class="bg-gradient-to-r from-gov-dark via-gov-blue to-slate-900 text-white p-6 sm:p-8 rounded-2xl shadow-lg border border-slate-700 space-y-4">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-xl text-white font-bold shadow">
+            🤖
+          </div>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black tracking-tight">BHUMI AI Research Assistant</h2>
+            <p class="text-xs sm:text-sm text-slate-300">Evidence-Based RAG Engine for Land Policy, Dispute Reduction & Cadastral Analytics</p>
+          </div>
+        </div>
+
+        <!-- RAG Architecture Stepper Visualizer (Section 10) -->
+        <div id="rag-pipeline-stepper" class="hidden pt-2 border-t border-slate-700">
+          <p class="text-[11px] font-bold text-amber-400 uppercase tracking-wider mb-2">Live RAG Pipeline Execution Trace:</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div id="rag-step-1" class="flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs">
+              <span>1. Query Processing</span>
+            </div>
+            <div id="rag-step-2" class="flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs">
+              <span>2. Vector Search (FAISS)</span>
+            </div>
+            <div id="rag-step-3" class="flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs">
+              <span>3. Context Injection</span>
+            </div>
+            <div id="rag-step-4" class="flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs">
+              <span>4. LLM Synthesis</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Query Input Bar (Section 9) -->
+        <div class="pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[280px]">
+              <input type="text" id="rag-query-input" placeholder="Ask anything about land governance, dispute resolution, or cadastral policy..." class="w-full pl-4 pr-10 py-3.5 bg-white/10 text-white placeholder-slate-400 border border-white/20 rounded-xl text-sm font-medium focus:bg-white focus:text-slate-900 focus:outline-none shadow-inner" />
+              <button onclick="executeRagQuery()" class="absolute right-2 top-2 px-4 py-2 bg-gov-saffron hover:bg-amber-600 text-white font-bold text-xs rounded-lg transition-all shadow">
+                Ask AI 🔍
+              </button>
+            </div>
+          </div>
+
+          <!-- Sample Prompt Chips -->
+          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+            <span class="text-slate-300 font-medium">Try Asking:</span>
+            <button onclick="executeRagQuery('What are the major causes of land disputes in Andhra Pradesh?')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg border border-white/10 transition-colors">
+              "What are the major causes of land disputes in Andhra Pradesh?"
+            </button>
+            <button onclick="executeRagQuery('What policies can reduce boundary disputes?')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg border border-white/10 transition-colors">
+              "What policies can reduce boundary disputes?"
+            </button>
+            <button onclick="executeRagQuery('Recommend policy interventions for Krishna district climate-vulnerable parcels')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg border border-white/10 transition-colors">
+              "Krishna district climate policy interventions"
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages Stream -->
+      <div id="rag-messages-stream" class="space-y-4">
+        <!-- Default Initial Welcome State -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex items-start space-x-4">
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">
+            💡
+          </div>
+          <div class="space-y-1 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <h3 class="font-bold text-slate-900">Welcome to BHUMI AI RAG Engine</h3>
+            <p>
+              This conversational assistant connects <strong>6+ land governance research corpora</strong>, <strong>28 state cadastral statistics</strong>, and <strong>satellite anomaly indices</strong> to deliver actionable, source-cited governance recommendations for District Collectors and Policy Makers.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 7: POLICY INNOVATION LAB (Section 11) -->
+    <!-- ========================================== -->
+    <div id="view-policy-lab" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Policy Lab Header -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Policy Innovation Lab & Scenario Simulator</h2>
+          <p class="text-xs text-slate-500">Model district-level policy interventions and predict expected impacts on dispute reduction, processing latency, and budget expenditure.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Target District</label>
+            <select id="policy-district-select" onchange="calculatePolicySimulation()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none">
+              <option value="Krishna">District: Krishna (Andhra Pradesh)</option>
+              <option value="Rangareddy">District: Rangareddy (Telangana)</option>
+              <option value="Bengaluru Rural">District: Bengaluru Rural (Karnataka)</option>
+              <option value="Kanchipuram">District: Kanchipuram (Tamil Nadu)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Diagnosed Governance Challenge</label>
+            <input type="text" readonly value="High land dispute rate & peri-urban land conversion" class="w-full px-3 py-2 bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-medium" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulation Builder & Impact Dashboard -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Left: Choose Interventions Checkboxes (Section 11) -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Choose Policy Interventions</h3>
+            <span class="text-xs text-slate-400">Multi-select</span>
+          </div>
+
+          <div class="space-y-3 text-xs font-medium text-slate-700">
+            <label class="flex items-start space-x-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+              <input type="checkbox" id="chk-digitize" checked class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <div>
+                <span class="font-bold text-slate-900 block">Digitize remaining legacy records</span>
+                <span class="text-slate-500 text-[11px]">Convert physical pahani / 1-B registers to digital RoR databases.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+              <input type="checkbox" id="chk-cadastral" checked class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <div>
+                <span class="font-bold text-slate-900 block">Update cadastral maps with drone GIS (SVAMITVA)</span>
+                <span class="text-slate-500 text-[11px]">High-resolution 5cm orthorectified imagery with DGPS ground control.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+              <input type="checkbox" id="chk-verification" checked class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <div>
+                <span class="font-bold text-slate-900 block">Increase field revenue verification</span>
+                <span class="text-slate-500 text-[11px]">Deploy mobile surveyor apps for on-ground boundary validation.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+              <input type="checkbox" id="chk-fasttrack" checked class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <div>
+                <span class="font-bold text-slate-900 block">Fast-Track Digital Conciliation Tribunals</span>
+                <span class="text-slate-500 text-[11px]">Village-level dispute resolution clinics prior to civil court filing.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+              <input type="checkbox" id="chk-satellite-ai" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <div>
+                <span class="font-bold text-slate-900 block">AI-Based Satellite Anomaly Detection</span>
+                <span class="text-slate-500 text-[11px]">Monthly automated Sentinel-2 scans to detect illegal built-up conversions.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+              <input type="checkbox" id="chk-climate-zoning" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4" />
+              <div>
+                <span class="font-bold text-slate-900 block">Climate Resilience & Soil Salinity Zoning</span>
+                <span class="text-slate-500 text-[11px]">Restrict non-agricultural commercial conversion in high-risk flood corridors.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Right: Expected Impact Simulation Output (Section 11) -->
+        <div class="bg-gradient-to-br from-slate-900 via-gov-dark to-slate-900 text-white p-6 rounded-2xl shadow-xl border border-slate-700 space-y-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+              <div>
+                <span class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">AI Impact Predictor</span>
+                <h3 class="text-lg font-black text-white mt-0.5">EXPECTED GOVERNANCE IMPACT</h3>
+              </div>
+              <span id="sim-priority-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300">
+                HIGH PRIORITY
+              </span>
+            </div>
+
+            <!-- Predicted Metrics Cards -->
+            <div class="grid grid-cols-3 gap-3 my-5">
+              <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 text-center">
+                <span class="text-[11px] text-slate-400 block">Land Disputes</span>
+                <span id="sim-dispute-drop" class="text-xl sm:text-2xl font-black text-emerald-400 mt-1 block">↓ 24%</span>
+              </div>
+              <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 text-center">
+                <span class="text-[11px] text-slate-400 block">Processing Time</span>
+                <span id="sim-time-drop" class="text-xl sm:text-2xl font-black text-blue-400 mt-1 block">↓ 38%</span>
+              </div>
+              <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 text-center">
+                <span class="text-[11px] text-slate-400 block">Record Errors</span>
+                <span id="sim-error-drop" class="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">↓ 31%</span>
+              </div>
+            </div>
+
+            <!-- Budget & Timeline -->
+            <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-2 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Estimated Project Cost:</span>
+                <span id="sim-cost" class="font-bold text-white text-sm">₹ 14.8 Crore</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Implementation Timeline:</span>
+                <span id="sim-months" class="font-bold text-white text-sm">16 Months</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">Estimated Beneficiaries:</span>
+                <span id="sim-beneficiaries" class="font-bold text-emerald-400 text-sm">1.85 Lakh Farmers</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commit to Governance Action CTA -->
+          <div class="pt-4 border-t border-slate-700 space-y-2">
+            <button onclick="commitPolicyAction()" class="w-full py-3 bg-gov-saffron hover:bg-amber-600 text-white font-bold text-sm rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center">
+              ✍️ Sign & Commit Policy to Governance Action (Audit Logged)
+            </button>
+            <p class="text-[10px] text-slate-400 text-center">
+              Commitment signs directive with officer credentials and registers a tamper-evident SHA-256 block.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 8: DISPUTE ANALYTICS & RISK (Sections 12 & 13) -->
+    <!-- ========================================== -->
+    <div id="view-analytics" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Analytics Header -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">Land Dispute Analytics & AI Risk Prediction</h2>
+        <p class="text-xs text-slate-500">Categorical breakdown, 5-year resolution trajectories, and district-level multi-factor vulnerability indices.</p>
+      </div>
+
+      <!-- Charts Row (Section 12) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Chart 1: Disputes by Category -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Disputes by Category</h3>
+          <div class="h-64 relative">
+            <canvas id="dispute-categories-chart"></canvas>
+          </div>
+          <p class="text-xs text-slate-500 text-center">Boundary mismatches (35%) and Ownership ambiguities (29%) account for 64% of total litigation.</p>
+        </div>
+
+        <!-- Chart 2: 5-Year Resolution Trend -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Dispute Trend & Resolution Trajectory (2022 - 2026)</h3>
+          <div class="h-64 relative">
+            <canvas id="dispute-trend-chart"></canvas>
+          </div>
+          <p class="text-xs text-slate-500 text-center">Digital RoR synchronization has accelerated annual dispute clearance from 8,200 to 16,100 cases.</p>
+        </div>
+
+      </div>
+
+      <!-- District Land Risk Section (Section 13) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">District Vulnerability Matrix</span>
+            <h3 class="text-lg font-black text-slate-900 mt-0.5">KRISHNA DISTRICT RISK ASSESSMENT</h3>
+          </div>
+          <span class="px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800 border border-red-300">
+            🔴 OVERALL STATUS: HIGH RISK
+          </span>
+        </div>
+
+        <!-- Risk Bars (Section 13) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-4 text-xs font-semibold">
+            
+            <!-- Risk 1 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-700">Ownership Title Ambiguity Risk</span>
+                <span class="text-red-600 font-bold">72%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-3">
+                <div class="bg-red-600 h-3 rounded-full" style="width: 72%"></div>
+              </div>
+            </div>
+
+            <!-- Risk 2 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-700">Boundary & Cadastral Overlap Risk</span>
+                <span class="text-amber-600 font-bold">51%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-3">
+                <div class="bg-amber-500 h-3 rounded-full" style="width: 51%"></div>
+              </div>
+            </div>
+
+            <!-- Risk 3 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-700">Climate & Coastal Salinity Risk</span>
+                <span class="text-red-700 font-bold">81%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-3">
+                <div class="bg-red-700 h-3 rounded-full" style="width: 81%"></div>
+              </div>
+            </div>
+
+            <!-- Risk 4 -->
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-700">Peri-Urban Encroachment Risk</span>
+                <span class="text-amber-600 font-bold">63%</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-3">
+                <div class="bg-amber-600 h-3 rounded-full" style="width: 63%"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Recommended Action Checklist (Section 13) -->
+          <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Prioritized AI Recommended Actions</h4>
+            <div class="space-y-2 text-xs text-slate-700">
+              <div class="flex items-start space-x-2">
+                <span class="text-emerald-600 font-bold">→</span>
+                <span>Conduct drone cadastral verification across 18 high-conflict mandals</span>
+              </div>
+              <div class="flex items-start space-x-2">
+                <span class="text-emerald-600 font-bold">→</span>
+                <span>Update legacy colonial survey maps with RTK-DGPS coordinates</span>
+              </div>
+              <div class="flex items-start space-x-2">
+                <span class="text-emerald-600 font-bold">→</span>
+                <span>Prioritize field revenue survey for disputed parcels in Gannavaram</span>
+              </div>
+              <div class="flex items-start space-x-2">
+                <span class="text-emerald-600 font-bold">→</span>
+                <span>Cross-check monthly Sentinel-2 satellite imagery against Webland RoR</span>
+              </div>
+            </div>
+            <div class="pt-2">
+              <button onclick="switchTab('policy-lab')" class="w-full py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-lg transition-colors">
+                Apply Recommendations in Policy Lab →
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 9: SATELLITE REMOTE SENSING (Section 14) -->
+    <!-- ========================================== -->
+    <div id="view-satellite" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Satellite Remote Sensing & Land Use Change Detection</h2>
+            <p class="text-xs text-slate-500">Automated multi-spectral change detection comparing Sentinel-2 (2022) vs Cartosat-3 (2026) imagery.</p>
+          </div>
+          <span class="px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800 border border-red-300">
+            🚨 1 Active Delta Flagged
+          </span>
+        </div>
+      </div>
+
+      <!-- Change Detection Showcase (Section 14) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- 2022 Baseline -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-xs font-bold text-slate-500">HISTORICAL BASELINE (2022)</span>
+            <span class="text-xs font-mono text-slate-400">Sentinel-2 Optical (10m)</span>
+          </div>
+
+          <div class="h-56 bg-emerald-950 rounded-xl flex flex-col items-center justify-center text-white p-6 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-40 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:16px_16px]"></div>
+            <span class="text-4xl mb-2">🌾</span>
+            <h4 class="text-base font-bold">Agricultural Dominance</h4>
+            <p class="text-xs text-emerald-300 mt-1">Agricultural Extent: 84.2 Hectares (84%)</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Built-Up Area: 8.6 Hectares (8.6%)</p>
+          </div>
+
+          <div class="text-xs text-slate-600 space-y-1">
+            <p><strong>Cadastral Block:</strong> Survey Numbers 45/2A - 46/1B</p>
+            <p><strong>Location:</strong> Gannavaram Urban Fringe, Krishna District</p>
+          </div>
+        </div>
+
+        <!-- 2026 Current Delta -->
+        <div class="bg-white rounded-2xl border border-red-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="text-xs font-bold text-red-600">CURRENT STATE (2026) - AI ANOMALY</span>
+            <span class="text-xs font-mono text-slate-400">Cartosat-3 (0.28m)</span>
+          </div>
+
+          <div class="h-56 bg-slate-900 rounded-xl flex flex-col items-center justify-center text-white p-6 relative overflow-hidden border border-red-500/40">
+            <div class="absolute inset-0 opacity-30 bg-[radial-gradient(#ef4444_1px,transparent_1px)] [background-size:16px_16px]"></div>
+            <span class="text-4xl mb-2">🏗️</span>
+            <h4 class="text-base font-bold text-red-400">Commercial Built-Up Expansion</h4>
+            <p class="text-xs text-slate-300 mt-1">Agricultural Extent: 71.6 Hectares (↓ 12.6 Ha)</p>
+            <p class="text-[11px] text-amber-300 font-bold mt-0.5">Built-Up Area: 21.2 Hectares (↑ 146%)</p>
+          </div>
+
+          <div class="p-3 bg-red-50 rounded-xl border border-red-200 text-xs text-red-900 space-y-1">
+            <p class="font-bold">AI Change Detection Finding:</p>
+            <p><strong>12.6 Hectares</strong> converted from agricultural land to unauthorized built-up warehouses on Survey 45/2B without Section 3 NALA permit.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Footer -->
+      <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-sm border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h4 class="text-sm font-bold text-white">Recommended Governance Action</h4>
+          <p class="text-xs text-slate-400">Flag Survey 45/2B for immediate on-site Tahsildar cadastral verification and issue formal notice under NALA Act.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <button onclick="showNotification('Inspection notice dispatched to Tahsildar Gannavaram!', 'success')" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow transition-colors">
+            🚨 Flag for Verification & Issue Notice
+          </button>
+          <button onclick="switchTab('gis')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700">
+            View on GIS
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 10: SECURITY & AUDIT TRAIL (Sections 17, 18 & 19) -->
+    <!-- ========================================== -->
+    <div id="view-security" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <!-- Security Status Dashboard (Section 17) -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Security & Tamper-Evident Cryptographic Audit Trail</h2>
+            <p class="text-xs text-slate-500">Continuous non-repudiation and cryptographic integrity verification for land mutations and policy directives.</p>
+          </div>
+          <button onclick="verifyHashChain()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow transition-colors flex items-center">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Verify Full Hash Chain
+          </button>
+        </div>
+
+        <!-- Security Status Cards (Section 17) -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+            <span class="text-slate-500 block">Encryption</span>
+            <span class="font-bold text-emerald-800 text-sm mt-0.5 block">✓ AES-256 / TLS</span>
+          </div>
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+            <span class="text-slate-500 block">Access Control</span>
+            <span class="font-bold text-emerald-800 text-sm mt-0.5 block">✓ Active RBAC</span>
+          </div>
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+            <span class="text-slate-500 block">Audit Logging</span>
+            <span class="font-bold text-emerald-800 text-sm mt-0.5 block">✓ SHA-256 Chain</span>
+          </div>
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+            <span class="text-slate-500 block">API Auth</span>
+            <span class="font-bold text-emerald-800 text-sm mt-0.5 block">✓ JWT Bearer</span>
+          </div>
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
+            <span class="text-slate-500 block">Data Integrity</span>
+            <span class="font-bold text-emerald-800 text-sm mt-0.5 block">✓ 100% Verified</span>
+          </div>
+        </div>
+
+        <!-- Verification Banner Container -->
+        <div id="hash-chain-status-banner"></div>
+      </div>
+
+      <!-- Tamper-Evident Transaction Log Table (Sections 18 & 19) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Cryptographic State Hash Chain (Audit Trail)</h3>
+            <p class="text-xs text-slate-500">Every land record mutation and policy sign-off forms a linked cryptographic block (PrevHash + Data → CurrentHash)</p>
+          </div>
+          <span class="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">
+            SHA-256 Chained
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="px-4 py-3">Transaction ID</th>
+                <th class="px-4 py-3">Timestamp</th>
+                <th class="px-4 py-3">User Identity</th>
+                <th class="px-4 py-3">Action Performed</th>
+                <th class="px-4 py-3">Previous Hash</th>
+                <th class="px-4 py-3">Current Hash</th>
+                <th class="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="audit-logs-table-body" class="divide-y divide-slate-100">
+              <!-- Rendered dynamically by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 11: CITIZEN PORTAL (Section 21) -->
+    <!-- ========================================== -->
+    <div id="view-citizen" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">Citizen Public Portal & Grievance Redressal</h2>
+        <p class="text-xs text-slate-500">Search legally public land records and submit grievances regarding boundary overlaps, record errors, or missing mutation entries.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Grievance Submission Form (Section 21) -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Report Land Record Issue / Grievance</h3>
+            <p class="text-xs text-slate-500">Directly routed to the concerned Tahsildar / Revenue Inspector.</p>
+          </div>
+
+          <form onsubmit="submitCitizenGrievance(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Survey Number</label>
+              <input type="text" id="grv-survey-no" value="45/2B" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">District</label>
+              <select id="grv-district" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none">
+                <option value="Krishna">Krishna (Andhra Pradesh)</option>
+                <option value="Rangareddy">Rangareddy (Telangana)</option>
+                <option value="Bengaluru Rural">Bengaluru Rural (Karnataka)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Issue Type</label>
+              <div class="space-y-1.5 text-slate-700">
+                <label class="flex items-center space-x-2">
+                  <input type="radio" name="grv-type" value="Boundary mismatch" checked class="text-blue-600 focus:ring-blue-500" />
+                  <span>Boundary mismatch / Encroachment</span>
+                </label>
+                <label class="flex items-center space-x-2">
+                  <input type="radio" name="grv-type" value="Record error in Patta" class="text-blue-600 focus:ring-blue-500" />
+                  <span>Record error in Patta / RoR</span>
+                </label>
+                <label class="flex items-center space-x-2">
+                  <input type="radio" name="grv-type" value="Missing mutation record" class="text-blue-600 focus:ring-blue-500" />
+                  <span>Missing mutation / Succession entry</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Description of Grievance</label>
+              <textarea id="grv-description" rows="3" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none" placeholder="Provide details regarding boundary stone markers, adjacent structures, or document mismatch..."></textarea>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Upload Supporting Document (Patta / Photo)</label>
+              <input type="file" class="w-full text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow transition-colors">
+              Submit Grievance
+            </button>
+          </form>
+
+          <!-- Success Card -->
+          <div id="grv-success-card" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 space-y-1">
+            <span class="font-bold block">✓ Grievance Registered Successfully</span>
+            <span>Tracking Token: <strong id="grv-generated-token" class="font-mono">GRV-2026-9901</strong></span>
+          </div>
+        </div>
+
+        <!-- Grievance Tracking List -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Active Public Grievances</h3>
+            <p class="text-xs text-slate-500">Track status and inspection updates</p>
+          </div>
+
+          <div id="citizen-grievances-list">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 12: REST API EXPLORER & DOCS (Section 16) -->
+    <!-- ========================================== -->
+    <div id="view-api-docs" class="tab-view-container space-y-6 hidden animate-fadeIn">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <h2 class="text-lg font-bold text-slate-900">National Land Interoperability API Specifications</h2>
+        <p class="text-xs text-slate-500">Open REST APIs adhering to NDSAP (National Data Sharing & Accessibility Policy) and ISO 19152 LADM standards.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+        <div class="bg-slate-900 text-slate-200 p-5 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 font-mono text-emerald-400 bg-emerald-950 border border-emerald-800 rounded font-bold">GET</span>
+            <span class="font-mono text-slate-400">/api/v1/land-records/{survey_no}</span>
+          </div>
+          <p class="text-slate-400">Fetches verified Record of Rights, masked ownership, and valuation details.</p>
+          <pre class="bg-slate-950 p-3 rounded text-[11px] text-emerald-300 font-mono overflow-x-auto">curl -X GET "https://bhumi-land.com/api/v1/land-records/123%2F4A" \
+     -H "Authorization: Bearer JWT_TOKEN_HERE"</pre>
+        </div>
+
+        <div class="bg-slate-900 text-slate-200 p-5 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 font-mono text-blue-400 bg-blue-950 border border-blue-800 rounded font-bold">GET</span>
+            <span class="font-mono text-slate-400">/api/v1/gis/parcels?district=Krishna</span>
+          </div>
+          <p class="text-slate-400">Returns GeoJSON FeatureCollection of cadastral boundaries and risk indices.</p>
+          <pre class="bg-slate-950 p-3 rounded text-[11px] text-blue-300 font-mono overflow-x-auto">curl -X GET "https://bhumi-land.com/api/v1/gis/parcels?district=Krishna" \
+     -H "Authorization: Bearer JWT_TOKEN_HERE"</pre>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- GUIDED 5-MINUTE SIH DEMO TOUR MODAL (Section 26) -->
+  <!-- ========================================== -->
+  <div id="tour-guide-modal" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-xl w-[92%] bg-slate-900/95 backdrop-blur-md text-white p-5 rounded-2xl shadow-2xl border border-amber-500/50 space-y-3 animate-slideUp">
+    <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+      <div class="flex items-center space-x-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+        <span id="tour-step-badge" class="font-mono text-xs font-bold text-amber-400">Step 1 of 8</span>
+      </div>
+      <button onclick="endGuidedTour()" class="text-slate-400 hover:text-white font-bold text-sm">✕ Exit Tour</button>
+    </div>
+
+    <div>
+      <h3 id="tour-step-title" class="text-base font-bold text-white">Step Title</h3>
+      <p id="tour-step-desc" class="text-xs text-slate-300 mt-1 leading-relaxed">Step explanation and narrative context for hackathon judges.</p>
+    </div>
+
+    <div class="pt-2 flex items-center justify-between">
+      <button onclick="prevTourStep()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg transition-colors">
+        ← Previous Step
+      </button>
+      <button onclick="nextTourStep()" class="px-4 py-1.5 bg-gov-saffron hover:bg-amber-600 text-white text-xs font-bold rounded-lg shadow transition-colors flex items-center">
+        Next Step →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SHARE LINK / DOMAIN MODAL -->
+  <!-- ========================================== -->
+  <div id="share-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Share BHUMI-NET Domain</h3>
+        <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Configured Custom Domain</label>
+          <div class="flex items-center space-x-2">
+            <input type="text" id="share-domain-input" readonly value="https://bhumi-land.com" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono text-blue-700 font-semibold" />
+            <button onclick="copyShareDomain('https://bhumi-land.com')" class="px-3 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl">Copy</button>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Current Active URL</label>
+          <div class="flex items-center space-x-2">
+            <input type="text" id="share-current-url" readonly value="" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-700" />
+            <button onclick="copyShareDomain(document.getElementById('share-current-url').value)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl">Copy</button>
+          </div>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button onclick="closeShareModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-gov-dark text-slate-400 text-xs py-6 px-4 sm:px-8 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-2">
+        <span class="text-white font-bold">BHUMI-NET</span>
+        <span>• <a href="https://bhumi-land.com" class="text-amber-400 hover:underline">bhumi-land.com</a></span>
+        <span>• Smart India Hackathon (SIH) Prototype Edition</span>
+      </div>
+      <div>
+        <span>Built with Leaflet GIS • pgvector / RAG Simulation • SHA-256 Audit Trail • Chart.js</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Core Scripts -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
